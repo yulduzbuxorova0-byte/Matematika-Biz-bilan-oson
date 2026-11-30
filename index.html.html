@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matematik Boshqotirma</title>
+<style>
+*{box-sizing:border-box} body{margin:0;min-height:100vh;font-family:Arial,sans-serif;background:linear-gradient(120deg,#62dfb3,#3885f5 55%,#8b35e8);display:flex;align-items:center;justify-content:center;padding:22px;color:#29256f}
+.app{width:min(580px,100%);background:#f8faff;border:4px solid #ffdf32;border-radius:23px;overflow:hidden;box-shadow:0 16px 35px #25205b44}
+header{background:linear-gradient(100deg,#ffb52d,#f0448a);color:white;padding:17px 20px;display:flex;align-items:center;justify-content:space-between;font-size:21px;font-weight:800}
+button{border:0;border-radius:14px;padding:13px 16px;font-weight:700;cursor:pointer;transition:.15s;box-shadow:0 4px 0 #0002}button:hover{transform:translateY(-2px);filter:brightness(1.04)}button:active{transform:translateY(2px);box-shadow:none}
+.sound{background:white;color:#e64a52;padding:10px 14px}.content{padding:22px}
+.hero{text-align:center}.emoji{font-size:42px}.hero h1{font-size:25px;margin:12px 0 6px}.hero p{margin:0 0 17px;color:#59627a}
+.panel{border-radius:16px;padding:15px;margin:13px 0;background:#eef1ff;border:1px solid #d9ddff}
+.panel h3{text-align:center;margin:2px 0 12px;font-size:16px}
+.levels,.games{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.level{background:white;color:#17875c}.level:nth-child(2){color:#d87900}.level:nth-child(3){color:#e92e54}.level.active{outline:3px solid #5146d8}
+.level small{display:block;font-size:11px;margin-top:5px}
+.games{background:#fffbed;border:1px solid #ffeb9c;padding:14px;border-radius:16px}
+.game{color:white;min-height:95px}.game:nth-child(1){background:linear-gradient(#35c0f5,#2457e9)}.game:nth-child(2){background:linear-gradient(#f56cb2,#e71956)}.game:nth-child(3){background:linear-gradient(#bd7af4,#5543e8)}
+.game span{display:block;font-size:27px;margin-bottom:6px}.game small{display:block;font-weight:500;margin-top:5px}
+#play{display:none;text-align:center;background:#f0f3ff;border-radius:16px;padding:20px;margin-top:16px}
+#question{font-size:31px;font-weight:800;margin:20px 0}input{width:150px;padding:12px;border:2px solid #cbd2ff;border-radius:10px;font-size:20px;text-align:center}
+.action{background:#5146d8;color:white;margin:10px 5px}.secondary{background:#e4e7f5;color:#34306e}
+#feedback{min-height:26px;font-weight:bold;margin:12px}#stats{font-size:14px;color:#5a6080}
+@media(max-width:480px){header{font-size:17px}.content{padding:14px}.levels,.games{gap:7px}.level,.game{padding:10px 5px;font-size:12px}.game{min-height:105px}.hero h1{font-size:22px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><span>🧮 Matematik Boshqotirma</span><button class="sound" id="soundBtn">🔊 Ovoz</button></header>
+<div class="content">
+<section class="hero" id="home">
+<div class="emoji">🦁 📐 🎈</div>
+<h1>Salom, bilimdon!</h1>
+<p>Qiziqarli matematik o‘yin orqali aqlingizni charxlang!</p>
+<div class="panel">
+<h3>1. Darajani tanlang:</h3>
+<div class="levels">
+<button class="level active" data-level="10">🌱 Oson<small>1–10 gacha</small></button>
+<button class="level" data-level="30">🚀 O‘rtacha<small>1–30 gacha</small></button>
+<button class="level" data-level="100">👑 Qiyin<small>1–100 gacha</small></button>
+</div></div>
+<div class="games">
+<h3 style="grid-column:1/-1;color:#85421a">2. O‘yin turini tanlang:</h3>
+<button class="game" data-game="missing"><span>❓</span>Sonlarni topish<small>5 + ? = 12</small></button>
+<button class="game" data-game="fruit"><span>🍎</span>Mevali tenglamalar<small>🍎 + 🍌 = ?</small></button>
+<button class="game" data-game="quick"><span>⚡</span>Tezkor hisob<small>Qo‘shish va ayirish</small></button>
+</div>
+</section>
+<section id="play">
+<div id="stats">Ball: <b id="score">0</b> | Savol: <b id="count">0</b></div>
+<h2 id="gameTitle">O‘yin</h2>
+<div id="question">5 + ? = 12</div>
+<input id="answer" type="number" placeholder="Javobingiz">
+<div><button class="action" id="check">Tekshirish</button><button class="secondary" id="next">Keyingi savol</button></div>
+<div id="feedback"></div>
+<button class="secondary" id="back">⬅ Menyuga qaytish</button>
+</section>
+</div>
+</main>
+<script>
+let max=10, type="quick", a=0,b=0,correct=0,score=0,count=0,missing=false,answered=false,voice=true;
+const $=id=>document.getElementById(id);
+document.querySelectorAll(".level").forEach(btn=>btn.onclick=()=>{
+ document.querySelectorAll(".level").forEach(x=>x.classList.remove("active"));
+ btn.classList.add("active");max=+btn.dataset.level;
+});
+document.querySelectorAll(".game").forEach(btn=>btn.onclick=()=>{
+ type=btn.dataset.game;score=0;count=0;$("score").textContent=0;$("count").textContent=0;
+ $("home").style.display="none";$("play").style.display="block";
+ $("gameTitle").textContent=type==="missing"?"Sonlarni topish":type==="fruit"?"Mevali tenglamalar":"Tezkor hisob";
+ newQuestion();
+});
+function rand(n){return Math.floor(Math.random()*n)+1}
+function newQuestion(){
+ a=rand(max);b=rand(max);answered=false;$("answer").value="";$("feedback").textContent="";
+ let op=Math.random()<.5?"+":"−";
+ if(type==="missing"){
+  correct=rand(max);a=rand(max);let sum=a+correct;
+  $("question").textContent=a+" + ? = "+sum;
+ }else if(type==="fruit"){
+  correct=a+b;$("question").textContent="🍎 "+a+"  +  🍌 "+b+"  =  ?";
+ }else{
+  if(op==="−" && b>a)[a,b]=[b,a];
+  correct=op==="+"?a+b:a-b;
+  $("question").textContent=a+" "+op+" "+b+" = ?";
+ }
+ count++;$("count").textContent=count;
+}
+function check(){
+ if(answered)return;
+ const val=$("answer").value;
+ if(val===""){$("feedback").textContent="Avval javobni kiriting!";return}
+ answered=true;
+ if(Number(val)===correct){score+=10;$("feedback").textContent="🎉 Barakalla! To‘g‘ri javob!";speak("Barakalla! To‘g‘ri javob");}
+ else{$("feedback").textContent="🙂 Xato. To‘g‘ri javob: "+correct;speak("To‘g‘ri javob "+correct)}
+ $("score").textContent=score;
+}
+function speak(text){if(voice&&"speechSynthesis"in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text))}}
+$("check").onclick=check;$("next").onclick=()=>{if(!answered){$("feedback").textContent="Avval javobni tekshiring!";return}newQuestion()};
+$("answer").addEventListener("keydown",e=>{if(e.key==="Enter")check()});
+$("back").onclick=()=>{$("play").style.display="none";$("home").style.display="block"};
+$("soundBtn").onclick=()=>{voice=!voice;$("soundBtn").textContent=voice?"🔊 Ovoz":"🔇 Ovoz o‘chiq";if(!voice)speechSynthesis?.cancel()};
+</script>
+</body>
+</html>
